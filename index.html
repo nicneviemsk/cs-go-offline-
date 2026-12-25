@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amber Station · 5v5</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#528bbb,#d4e9ec 48%,#ffe8c9 66%) fixed;color:#fffbef;font:15px system-ui,sans-serif;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#hud{pointer-events:none}
+#menu{position:absolute;inset:0;overflow:auto;display:flex;padding:clamp(20px,4vw,70px);gap:clamp(28px,5vw,110px);align-items:flex-start;justify-content:space-between;background:linear-gradient(90deg,#07151cfc,#0a1a22eb 27%,#09182270 60%,#0a1b23ac),linear-gradient(0deg,#041018df,transparent 40%)}
+#menu[hidden]{display:none}
+section{margin:auto 0;max-width:560px}
+small,button{font:700 12px ui-monospace,monospace;letter-spacing:.065em;text-transform:uppercase}
+.kicker{display:flex;align-items:center;gap:12px;letter-spacing:.15em;color:#ffca73}
+.kicker span{border-left:1px solid #76929b8f;padding-left:13px;font-size:11px;color:#bcebe6}
+h1 span{color:#ffca72}
+h1{text-shadow:0 4px 24px #111e2680}
+#desc{color:#dce7e7;text-wrap:pretty}
+h1{font:900 clamp(46px,6.1vw,82px)/.87 system-ui;letter-spacing:-.07em;margin:19px 0;text-transform:uppercase}
+p{line-height:1.45;max-width:445px;color:#e3e3d8;margin:0 0 18px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+button{border:1px solid #89b1bb55;background:#132731ed;color:#f0f8f6;padding:9px 10px;cursor:pointer;border-radius:4px;transition:background-color .14s,border-color .14s,color .14s}
+button:focus-visible,select:focus-visible{outline:2px solid #75f3e5;outline-offset:3px}
+.maps button{padding-inline:13px}
+.maps button:before{display:inline-block;content:'';width:7px;height:7px;background:#76939d;transform:rotate(45deg);margin:0 10px 1px 0}
+.maps .active:before{background:#ffbf62;box-shadow:0 0 10px #ffbd579c}
+#rifles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:424px}
+#rifles button{letter-spacing:.017em;padding-inline:4px}
+button:hover{background:#24404c;border-color:#76dfd8}
+button.active{border-color:#ffc362;color:#ffda91;background:#4d3722f2;box-shadow:inset 0 -2px #ffc26136}
+#start{background:linear-gradient(100deg,#ffb348,#ffdc90);box-shadow:0 6px 26px #ffac3226;color:#15201c;border:0;padding:15px 28px;margin:12px 0;font-size:14px}
+#start:hover{background:#ffdf92;box-shadow:0 4px 24px #ffba5966}
+#keys{max-width:520px;font-size:12px;line-height:1.75;color:#d4d7cb}
+b{color:#fff}
+#note{color:#ffd590;font-size:13px}
+label{display:block;color:#a7d7d4;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-top:14px}
+@media(max-height:765px){
+ #start{margin:7px 0}#keys{line-height:1.5}
+}
+#menu>section{width:47%;flex-shrink:0}
+#menu canvas{position:static;inset:auto}
+#kit{max-width:640px;margin:auto 0;background:linear-gradient(145deg,#163440f7,#08161df7 74%);border:1px solid #c0ebe83b;border-top:2px solid #83d6ce;box-shadow:0 16px 70px #03101699;border-radius:9px;padding:clamp(15px,2.1vw,30px)}
+#kit header,.summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#kit header{margin-bottom:10px}
+#skinName{font-size:clamp(19px,2vw,29px);font-weight:730;letter-spacing:-.03em}
+#weaponName{color:#ffd694}
+#preview{width:100%;height:auto;display:block;cursor:grab;touch-action:none;aspect-ratio:2.35;background:radial-gradient(ellipse at center,#72bdb638,transparent 71%),linear-gradient(#c0fffd09 1px,transparent 1px) 50% 50% / 24px 24px,linear-gradient(90deg,#c0fffd09 1px,transparent 1px) 50% 50% / 24px 24px}
+#preview:active{cursor:grabbing}
+#preview:focus-visible,button:focus-visible{outline:2px solid #fff}
+#hint{font-size:12px;text-align:center;color:#abc3c4;margin:0 auto 15px}
+#skins{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+#skins button{padding:4px;line-height:0;background:#101b22}
+#skins button:hover{border-color:#fff}
+#skins button.active{border-color:#ffc069;box-shadow:inset 0 0 0 1px #ffc069}
+#skins canvas{width:100%;aspect-ratio:1.75;height:auto;object-fit:cover}
+.summary{border-top:1px solid #d4efeb33;padding-top:16px;margin-top:18px}
+.summary small{color:#a6bec2;font-size:10px}
+.summary b{display:block;font-size:clamp(14px,1.3vw,20px);margin-top:5px;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+#spray{display:block;width:90px;height:auto;margin:auto}
+.summary div:last-child{text-align:center}
+@media(max-height:810px){
+ #menu{padding:19px 4vw}h1{font-size:45px;line-height:1;margin:7px 0}h1 br{display:none}
+ p{margin:8px 0;font-size:13px}label{margin-top:10px}button{padding:8px}
+}
+@media(max-width:930px){
+ #menu{display:block;background:linear-gradient(90deg,#0f1b1cf7,#102024bb)}
+ #menu>section{width:100%;margin:auto}#kit{margin:28px auto 0}
+}
+#stats[hidden]{display:none}
+@media(min-width:931px) and (max-height:870px){
+ #menu{padding:16px 3.8vw}h1{font-size:clamp(34px,3.8vw,48px);line-height:1;margin:7px 0}h1 br{display:none}
+ label{margin-top:7px}button{padding:7px 9px}.actions{margin:5px 0}
+ #keys{line-height:1.45}#start{margin:9px 0;padding:13px 22px}
+}
+#openPrefs{padding:12px 18px;font-size:13px;margin-left:6px;vertical-align:baseline}
+#settings{width:min(440px,94vw);max-height:92vh;overflow:auto;overscroll-behavior:contain;color:#fff4db;color-scheme:dark;background:linear-gradient(145deg,#19343b,#101f25 70%);padding:22px 26px;border:1px solid #d5f7fb54;box-shadow:0 15px 70px #051017a8}
+#settings::backdrop{background:#071418b8}
+#settings header,#settings footer,#settings label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#settings h2{margin:3px 0 16px;font-size:32px;letter-spacing:-.04em}
+#settings small,#settings output{color:#ffcb7a}
+#settings output{font:700 14px ui-monospace,monospace}
+#settings label{font-size:14px;letter-spacing:0;text-transform:none;color:#f7f1e4;font-weight:550;margin:12px 0 5px}
+#settings input{accent-color:#ffc06d;cursor:pointer;margin:0}
+#settings input[type=range]{width:100%}
+#settings input[type=color]{height:24px;width:40px;border:0;background:#2c474c}
+#settings input[type=checkbox]{width:19px;height:19px}
+#settings .settingRows{border-top:1px solid #adc3c633;margin:15px 0 18px}
+#frameHint{margin:0 0 8px}#frameHint,#prefsNote{font-size:12px;color:#acc4c5}
+#settings button{padding:11px 15px}
+#settings #closePrefs{padding:6px 9px}
+#settings #done{background:#ffc06d;border:1px solid #ffc06d;color:#12232a}
+#challenge{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:11px 0}
+#challenge label{margin:0}
+#difficulty{border:1px solid #ffc06d96;background:#14272c;color:#ffd595;font:700 13px system-ui;padding:6px 12px;cursor:pointer;min-width:132px}
+#difficulty:focus-visible{outline:2px solid #fff}
+@media(max-height:810px){#challenge{margin:7px 0}#difficulty{padding:4px 10px}}
+#difficulty{border-radius:4px}
+#keys{color:#cad9d9}
+#keys b{color:#b5eee9}
+#settings{border-radius:10px}
+@media(min-width:1050px) and (min-aspect-ratio:69/50){
+ #menu{padding-inline:3.5vw;gap:0;background:linear-gradient(90deg,#04131afb 0%,#071924f5 20%,#0c212bd9 33%,#10242e08 46%,transparent 57%,#11232c42 68%,#07141bad 100%),linear-gradient(0deg,#04121ae6,transparent 26%,transparent 84%,#0618205e)}
+ #menu>section:first-child{width:37.5vw;max-width:542px}
+ #menu>#kit{width:32vw;max-width:550px;padding:clamp(16px,1.7vw,27px)}
+ #kit .summary small{font-size:clamp(8px,.78vw,11px);letter-spacing:.02em}
+ #kit header{gap:6px;flex-wrap:wrap}
+ #kit #spray{width:clamp(62px,5.6vw,90px)}
+}
+@media(max-height:810px){
+ .kicker svg{width:28px;height:27px}
+ #keys{font-size:11px;line-height:1.43}
+ #menu{padding-block:12px}
+ #challenge{margin:6px 0}
+ #desc{margin:5px 0}
+ #start{padding:10px 22px}
+ #openPrefs{padding:9px 14px}
+}
+@media(max-width:520px){
+ #menu{padding-inline:14px}
+ h1{font-size:clamp(32px,9vw,44px)}
+ .maps button{font-size:10px;padding-inline:8px}
+ #rifles button{font-size:11px}
+ #kit .summary{gap:6px;flex-wrap:wrap}
+ .kicker{font-size:10px;letter-spacing:.09em}
+}
+</style>
+<canvas id="world" aria-label="Amber Station game view"></canvas><canvas id="hud"></canvas>
+<main id="menu"><section>
+<small class="kicker">
+<svg viewBox="0 0 42 39" width="38" height="35" aria-hidden="true" fill="currentColor">
+  <path d="M21 0 40 11v9h-4v-7L21 5 6 13v7H2v-9zM2 23h38v4L21 38 2 27zm11 4 8 5 8-5z"/>
+  <path d="M10 20a11 11 0 0 1 22 0h-5a6 6 0 0 0-12 0zM18 20l3-6 3 6z"/>
+</svg>Tactical Shooter <span>5v5</span></small>
+<h1>Amber <br><span>Station</span></h1>
+<p id="desc">Plant the bomb at A or B and defend it until it goes off, or eliminate all five defenders. Win seven rounds to take the match.</p>
+<label>Map</label>
+<div class="actions maps"><button id="station" class="active">Amber Station</button><button id="port">North Harbor</button></div>
+<div id="challenge"><label for="difficulty">Bot difficulty</label>
+<select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="elite">Elite</option></select></div>
+<label>Primary weapon</label><div class="actions" id="rifles"></div>
+<label>Sidearm</label><div class="actions" id="pistols"></div>
+<label>Knife</label><div class="actions" id="blades"></div>
+<label>Graphics</label>
+<div class="actions"><button id="intel" class="active" title="Adjusts resolution for integrated graphics based on performance and display refresh rate">Intel Auto</button><button id="auto">Auto</button><button id="fast">Performance</button><button id="sharp">Sharp</button></div>
+<button id="start">Play Match &nbsp; →</button><button id="openPrefs">Settings</button>
+<div id="note"></div>
+<div id="keys">
+<b>WASD</b> Move · <b>Shift</b> Walk · <b>C / Ctrl</b> Crouch · <b>Space</b> Jump<br>
+<b>Left click</b> Fire · <b>Right click</b> Toggle scope · <b>R</b> Reload<br>
+<b>Wheel</b> Cycle gear · <b>1 / 2</b> Guns · <b>3</b> Knife · <b>4–7</b> Grenades<br>
+Quick throw · <b>G</b> Frag · <b>Q</b> Flashbang · <b>E</b> Smoke · <b>B</b> Incendiary<br>
+<b>Hold F</b> Plant at A or B · <b>F</b> Switch camera after death<br>
+<b>Z / X / V</b> Upgrade · <b>Tab</b> Scoreboard · <b>F3</b> Performance · <b>Esc</b> Pause
+</div>
+</section>
+<section id="kit" aria-label="Weapon skins and stats">
+<header><span id="skinName"></span><small id="weaponName"></small></header>
+<canvas id="preview" width="1175" height="500" tabindex="0" aria-label="Drag or use the left and right arrow keys to rotate the weapon"></canvas>
+<p id="hint">Drag to rotate. The selected skin changes the stats of both guns.</p>
+<div id="skins" aria-label="Choose a weapon skin"></div>
+<div class="summary" id="stats">
+<div><small>Fire rate</small><b id="rate"></b></div>
+<div><small>Move speed</small><b id="pace"></b></div>
+<div><small>Recoil</small><canvas aria-label="Recoil pattern" id="spray" width="122" height="80"></canvas></div>
+</div>
+</section></main>
+
+<dialog id="settings" aria-labelledby="settingTitle">
+  <header><small>Amber Station &nbsp;/&nbsp; 5v5</small><button id="closePrefs" aria-label="Close settings">✕</button></header>
+  <h2 id="settingTitle">Settings</h2>
+  <label for="sense">Mouse sensitivity <output id="senseValue"></output></label>
+  <input id="sense" type="range" min="25" max="250" step="5">
+  <label for="fov">Vertical field of view <output id="fovValue"></output></label>
+  <input id="fov" type="range" min="52" max="90" step="1">
+  <label for="size">Crosshair size <output id="sizeValue"></output></label>
+  <input id="size" type="range" min="3" max="14" step="1">
+  <div class="settingRows">
+    <label>Crosshair color <input id="aimColor" type="color"></label>
+    <label>Uncap frame rate <input id="unlocked" type="checkbox" aria-describedby="frameHint"></label>
+    <p id="frameHint">With WebGL, the game can render more frames than your monitor can display. The FPS counter shows the render rate. Turn this off to save power.</p>
+    <label>Show FPS <input id="showFps" type="checkbox"></label>
+    <label>Shadows <input id="shadows" type="checkbox"></label>
+    <label>Head bob <input id="bob" type="checkbox"></label>
+    <label>Round countdown <input id="intro" type="checkbox"></label>
+  </div>
+  <p id="prefsNote">Settings are saved in this browser.</p>
+  <footer><button id="restore">Restore defaults</button><button id="done">Done</button></footer>
+</dialog>
+
+<script src="assets.js"></script>
+<script src="game.js"></script>
+</html>
